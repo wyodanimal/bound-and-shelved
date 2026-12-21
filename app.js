@@ -376,14 +376,14 @@
   function isPhone() { return window.matchMedia('(max-width: 760px)').matches; }
 
   function renderSync() {
-    var el = document.getElementById('sync');
-    if (!el) return;
+    var els = document.querySelectorAll('.sync');
+    if (!els.length) return;
     var txt = '', cls = 'sync';
     if (syncState === 'saving') { txt = 'Saving…'; cls += ' saving'; }
     else if (syncState === 'offline' || syncState === 'error') { txt = syncMsg || 'Not saved yet'; cls += ' bad'; }
     else if (queue.length) { txt = queue.length + ' to save'; cls += ' saving'; }
     else txt = 'Saved';
-    el.className = cls; el.textContent = txt;
+    for (var i = 0; i < els.length; i++) { els[i].className = cls + (els[i].id === 'sync' ? '' : ' incard'); els[i].textContent = txt; }
   }
 
   function headerHTML() {
@@ -515,7 +515,7 @@
     var html = '<aside class="panel card' + (ui.cardOpen ? ' open' : '') + '" id="card" aria-label="Book card">' +
       '<div class="cardtop"><span class="cardlabel">' + esc(label) + '</span>' +
       (walking ? '<button class="btn round" data-act="nextWalk">Next →</button>' : '') +
-      '<button class="closecard" data-act="closeCard" aria-label="Close book card">×</button></div>' +
+      '<span class="sync incard"></span><button class="closecard" data-act="closeCard" aria-label="Close book card">×</button></div>' +
       '<div class="bookhead"><div class="cover" style="background:' + c[0] + ';color:' + c[1] + '"><span>' + esc(b.title) + '</span>' +
       (src ? '<img src="' + esc(src) + '" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()" onload="if(this.naturalWidth<5)this.remove()">' : '') + '</div>' +
       '<div style="min-width:0"><h3>' + esc(b.title || 'Untitled') + '</h3><div class="meta" style="font-size:14px;margin-top:4px">' + esc(b.author || '') + '</div>' +
