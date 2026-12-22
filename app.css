@@ -211,3 +211,29 @@ table.t { width: 100%; min-width: 760px; font-size: 14px; border-collapse: separ
   .catch .btn { margin-top: 6px; min-height: 36px; }
   .catch hr { margin: 10px 0 8px; }
 }
+
+/* Reading status and cover picker */
+.chips.status { margin: 6px 0 10px; }
+.two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 16px; }
+.two label, .form .lab { font-size: 14px; font-weight: 700; color: var(--wine); }
+.two .field { margin-top: 6px; }
+.covbtn { margin-top: 10px; min-height: 36px; font-size: 13px; }
+.cov { margin-top: 6px; background: #FBF1F3; border: 1px solid var(--line); border-radius: 12px; padding: 12px; }
+.bookhead + .cov { margin-top: 12px; }
+.cov p { margin: 0 0 8px; }
+.cov .btn.ghost { min-height: 36px; font-size: 13px; }
+.cov .hint { font-weight: 500; font-size: 13px; }
+.cov .covlab { display: block; margin-top: 12px; }
+.cov .inline { margin-top: 6px; }
+.cov .inline + .err { margin: 8px 0 0; }
+.cov .inline ~ .btn { margin-top: 12px; }
+.covs { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 10px; margin-bottom: 10px; align-items: start; }
+.covopt { border: 0; background: none; padding: 0; text-align: center; min-width: 0; }
+.covopt img { display: block; width: 100%; aspect-ratio: 2 / 3; object-fit: contain; background: #fff; border-radius: 6px; border: 1px solid var(--field); }
+.covopt.on img { outline: 3px solid var(--wine); }
+.covopt span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 11px; line-height: 1.25; margin-top: 4px; color: var(--muted); }
+.covcur { display: flex; gap: 12px; align-items: center; margin-bottom: 12px; }
+.covcur img { width: 64px; height: 96px; object-fit: contain; background: #fff; border-radius: 6px; border: 1px solid var(--field); }
+.covcur b { display: block; font-size: 14px; color: var(--wine); margin-bottom: 6px; }
+.cover.square img { object-fit: contain; }
+.cover.square span { visibility: hidden; }
