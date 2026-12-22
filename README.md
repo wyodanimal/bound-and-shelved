@@ -26,7 +26,7 @@ A book with no reads is a future read. A read with status `READING` is in proces
 
 ## Covers
 
-When a book is added, or its cover is changed, the page sends that book's title and author to Apple's search (`itunes.apple.com`) and Open Library to look for covers. Neither needs a key. The chosen picture's link is saved in the Sheet's `cover_url` column. A picture link or an Amazon print-edition page link can be pasted instead.
+When a book is added, or its cover is changed, the page sends that book's title and author to Apple's search (`itunes.apple.com`) and Open Library to look for covers. Neither needs a key. The chosen picture's link is saved in the Sheet's `cover_url` column. A picture link or an Amazon print-edition page link can be pasted instead, or a snipped picture or photo. Those are shrunk in the browser and saved as text in `cover_url`, about 24,000 characters at most in normal cases.
 
 ## Updating the app
 

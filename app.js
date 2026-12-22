@@ -68,7 +68,15 @@
   function ratingTxt(r) { return r ? (r % 1 ? Math.floor(r) + '½' : String(r)) : ''; }
   function hash(s) { var h = 0; s = String(s); for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return Math.abs(h); }
   function pal(id) { return PAL[hash(id) % PAL.length]; }
-  function save(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { console.warn('save failed', k, e); } }
+  function save(k, v) {
+    try { localStorage.setItem(k, JSON.stringify(v)); return; } catch (e) { console.warn('save failed', k, e); }
+    // The device's storage is full. Unsent changes matter most, so they push out the saved copy of the data;
+    // that copy is then kept without the pasted pictures, which come back with the next refresh.
+    try {
+      if (k === LS.queue) { localStorage.removeItem(LS.data); localStorage.setItem(k, JSON.stringify(v)); }
+      if (k === LS.data) localStorage.setItem(k, JSON.stringify(v, function (key, x) { return key === 'cover_url' && /^data:/.test(x) ? null : x; }));
+    } catch (e2) { console.warn('save failed again', k, e2); }
+  }
   function saveUI() {
     save(LS.ui, { tab: ui.tab, year: ui.year, shelf: ui.shelf, statShelf: ui.statShelf, pep: ui.pep, sort: ui.sort, listSort: ui.listSort, sel: ui.sel });
   }
@@ -80,6 +88,7 @@
   function coverSrc(u) {
     if (!u) return '';
     u = String(u).trim();
+    if (/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(u)) return u; // a pasted picture, stored as text
     if (/^http:\/\//i.test(u)) u = 'https://' + u.slice(7);
     return /^https:\/\//i.test(u) ? u : '';
   }
@@ -172,6 +181,28 @@
       img.referrerPolicy = 'no-referrer';
       img.onload = function () { clearTimeout(t); ok(img.naturalWidth >= 40); };
       img.onerror = function () { clearTimeout(t); ok(false); };
+      img.src = url;
+    });
+  }
+  /** A snip or photo -> a small JPEG as text, short enough for one Sheet cell (limit 50,000 characters). */
+  function shrinkPicture(file) {
+    return new Promise(function (ok, no) {
+      var url = URL.createObjectURL(file), img = new Image();
+      img.onerror = function () { URL.revokeObjectURL(url); no(new Error('not a picture')); };
+      img.onload = function () {
+        var out = '', w = img.naturalWidth, h = img.naturalHeight;
+        [[360, 0.8], [360, 0.65], [300, 0.6], [240, 0.5], [160, 0.5]].some(function (t) {
+          var k = Math.min(1, t[0] / Math.max(w, h)), cv = document.createElement('canvas');
+          cv.width = Math.max(1, Math.round(w * k)); cv.height = Math.max(1, Math.round(h * k));
+          var g = cv.getContext('2d');
+          g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height);
+          g.imageSmoothingQuality = 'high'; g.drawImage(img, 0, 0, cv.width, cv.height);
+          out = cv.toDataURL('image/jpeg', t[1]);
+          return out.length <= 24000;
+        });
+        URL.revokeObjectURL(url);
+        if (out.length < 45000 && coverSrc(out)) ok(out); else no(new Error('could not shrink'));
+      };
       img.src = url;
     });
   }
@@ -818,8 +849,9 @@
     } else if (c.found) out += '<p class="hint">' + (c.failed ? 'The cover lookup didn’t answer. Try again in a minute, or paste a link below.' : 'No covers found. Check the spelling, or paste a link below.') + '</p>';
     else out += '<p class="hint">Type the title and author, and covers show up here.</p>';
     if (!c.busy) out += '<button class="btn ghost round" data-act="covFind">' + (c.found ? 'Look again' : 'Find covers') + '</button>';
-    out += '<label for="covLink" class="hint covlab">Not there? Paste a picture link or an Amazon page link:</label><div class="inline"><input id="covLink" inputmode="url" autocomplete="off" placeholder="https://…" value="' + esc(c.link) + '" data-input="covLink" data-enter="covUse">' +
-      '<button class="btn" data-act="covUse"' + (c.testing ? ' disabled' : '') + '>' + (c.testing ? 'Checking…' : 'Use') + '</button></div>' + (c.err ? '<p class="err">' + esc(c.err) + '</p>' : '');
+    out += '<label for="covLink" class="hint covlab">Not there? Snip the cover, click in this box and press Ctrl+V. A link works too:</label><div class="inline"><input id="covLink" inputmode="url" autocomplete="off" placeholder="Paste a snip or a link" value="' + esc(c.link) + '" data-input="covLink" data-enter="covUse">' +
+      '<button class="btn" data-act="covUse"' + (c.testing ? ' disabled' : '') + '>' + (c.testing ? 'Checking…' : 'Use') + '</button></div>' +
+      '<button class="btn ghost round" data-act="covFile">Choose a photo or screenshot</button>' + (c.err ? '<p class="err">' + esc(c.err) + '</p>' : '');
     if (c.who === 'card' && coverSrc((selBook() || {}).cover_url)) out += '<button class="btn ghost round" data-act="covClear">Remove this cover</button>';
     return out;
   }
@@ -842,6 +874,19 @@
     findCovers(title, author).then(function (r) {
       if (ui.cov !== c || c.key !== key) return; // she moved on or changed the title
       c.busy = false; c.found = r.found; c.failed = r.failed; paintCov();
+    });
+  }
+  function useFile(file) {
+    var c = ui.cov;
+    if (!c || !file || c.testing) return;
+    c.testing = true; c.err = ''; paintCov();
+    shrinkPicture(file).then(function (url) {
+      c.testing = false;
+      if (ui.cov === c) setCover(url);
+    }).catch(function (e) {
+      console.warn('picture failed', e);
+      c.testing = false;
+      if (ui.cov === c) { c.err = 'That didn’t open as a picture. Try snipping it again.'; paintCov(); }
     });
   }
   /** Wait for a pause in typing. Also lets a tap on another button land before the picker changes height. */
@@ -928,6 +973,13 @@
     covFind: function () { lookCovers(true); },
     covPick: function (v) { var x = ui.cov.found[Number(v)]; if (x) setCover(x.url); },
     covClear: function () { setCover(''); },
+    covFile: function () {
+      // Kept outside the picker: a redraw while the phone's photo chooser is open must not lose the choice.
+      var f = ACT._file = document.createElement('input');
+      f.type = 'file'; f.accept = 'image/*';
+      f.onchange = function () { useFile(f.files[0]); };
+      f.click();
+    },
     covUse: function () {
       var c = ui.cov, url = pictureLink(c.link), amazonPage = /\/images\/P\//.test(url) && !/\/images\/P\//.test(c.link);
       if (c.testing) return;
@@ -1138,6 +1190,12 @@
         if (k && ACT[k]) { ev.preventDefault(); ACT[k](k === 'commitShelf' ? ev.target.id.replace('ns-', '') : null); }
       }
       if (ev.key === 'Escape') { if (ui.addOpen) ACT.closeAdd(); else if (ui.cardOpen) ACT.closeCard(); }
+    });
+    // A snip pasted while the cover picker is open, in the box or not
+    document.addEventListener('paste', function (ev) {
+      if (!ui.cov || !ev.clipboardData) return;
+      var f = Array.from(ev.clipboardData.files || []).filter(function (x) { return /^image\//.test(x.type); })[0];
+      if (f) { ev.preventDefault(); useFile(f); }
     });
     // A found cover whose picture won't load (or is a 1-pixel blank) is dropped from the choices.
     function dropDead(ev) {
