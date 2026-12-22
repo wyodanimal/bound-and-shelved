@@ -20,6 +20,14 @@ The page saves both values on that device (localStorage) and removes them from t
 
 The last copy of the data is kept on the device, so the bookcase opens instantly, and the page refreshes it from the Sheet in the background. Every change shows on screen right away and goes into a queue on the device. The queue is sent to the Sheet in the background and retried until it saves, so a change made offline is kept. The "Saved / Saving… / Not saved yet" label next to the tabs shows where the queue stands.
 
+## Reading status
+
+A book with no reads is a future read. A read with status `READING` is in process. Only reads that are finished count toward totals and goals.
+
+## Covers
+
+When a book is added, or its cover is changed, the page sends that book's title and author to Apple's search (`itunes.apple.com`) and Open Library to look for covers. Neither needs a key. The chosen picture's link is saved in the Sheet's `cover_url` column. A picture link or an Amazon print-edition page link can be pasted instead.
+
 ## Updating the app
 
 After changing any file, bump the `?v=` number on `app.css` and `app.js` in `index.html` so phones pick up the new version.
